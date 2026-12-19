@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BijectionLens · One-to-one matching</title>
+<meta name="description" content="Try three numerical matching problems. Adjust the tolerance, see possible pairs and discover why a first choice can block the next match.">
+<link rel="icon" href="data:,">
+<style>
+:root{--paper:#f7f6f2;--ink:#151f38;--blue:#284cc9;--dim:#535d70;--line:#d6d7d9;--rust:#a63516;--mono:Consolas,'Liberation Mono',monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft YaHei',sans-serif}
+header,main,footer{max-width:1120px;margin:auto;width:92%}
+header,nav,.brand,.actions,.row,.legend,.switch,footer{display:flex;align-items:center}
+header,footer,.row{justify-content:space-between}
+header{padding:20px 0;border-bottom:1px solid var(--line)}
+.brand{font-weight:700;font-size:21px;letter-spacing:-.7px;gap:10px}
+.actions{gap:24px;font-size:14px}
+a{color:inherit;text-underline-offset:4px}
+.actions a{text-decoration:none}
+a:hover,.actions a:hover{text-decoration:underline;color:var(--blue)}
+button,input{font:inherit;color:inherit;cursor:pointer}
+button{background:none;border:0;padding:0;font-weight:600}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #de8619;outline-offset:4px}
+#lang{border:1px solid #c9ccd4;border-radius:6px;padding:5px 13px}
+#lang:hover{background:white}
+h1{font:normal clamp(2.15rem,5.1vw,4rem)/1.07 Georgia,serif;letter-spacing:-.047em;margin:clamp(28px,5vh,58px) 0 12px;text-wrap:balance}
+:lang(zh-CN) h1{font-family:'STSong','SimSun',serif;letter-spacing:0}
+p{margin:0}
+.intro{color:var(--dim);font-size:clamp(15px,1.5vw,18px)}
+nav{margin-top:28px;gap:32px}
+nav button{display:flex;align-items:center;gap:9px;padding:12px 1px;border-bottom:3px solid transparent;color:var(--dim)}
+nav button span:first-child{font:14px var(--mono);opacity:.86}
+nav button[aria-pressed=true],nav button:hover{color:var(--blue);border-bottom-color:currentColor}
+.lab{display:grid;grid-template-columns:1.55fr 1fr;border:1px solid var(--line);border-radius:0 12px 12px 12px;overflow:hidden;background:white;box-shadow:0 5px 15px #18234708}
+.diagram{display:flex;flex-direction:column;justify-content:center;background-image:radial-gradient(#19274c17 .9px,transparent .9px);background-size:15px 15px}
+svg{display:block}
+#graph{width:100%;height:auto}
+.legend{justify-content:center;gap:20px;flex-wrap:wrap;font-size:13px;color:var(--dim);padding:4px 10px 24px}
+.legend span{display:flex;align-items:center;gap:8px}
+.legend span:before{display:block;content:"";width:22px;border-top:3px solid var(--blue)}
+.legend .possible:before{border-top:2px dashed #8e9fc0}
+.legend .short:before{border:1.5px solid var(--rust);width:10px;height:10px;background:#fff0e9;border-radius:3px}
+.legend .short[hidden]{display:none}
+.controls{background:#172443;color:white;display:flex;flex-direction:column;padding:28px 32px;gap:14px}
+.row{gap:16px;font-weight:600}
+output{color:#b6caff;font:28px var(--mono)}
+input{display:block;width:100%;margin:0;accent-color:#a9bfff;height:24px}
+.ticks{font:13px var(--mono);color:#cad5ef}
+.switch{font-size:14px;border:1px solid #59647b;border-radius:8px;padding:3px;gap:3px;margin-bottom:5px}
+.switch button{flex:1;padding:8px 0;border-radius:5px}
+.switch button[aria-pressed=true]{background:white;color:#172443}
+.switch button[aria-pressed=false]:hover{background:#344566}
+#count{font:14px var(--mono);color:#b6cbff}
+#result{font:normal 30px/1.15 Georgia,serif;letter-spacing:-.02em;margin:5px 0 9px}
+#message{color:#e0e6f6;font-size:15px;line-height:1.55}
+#threshold{align-self:flex-start;color:#bfd0ff;font-size:14px;text-decoration:underline;text-underline-offset:4px;margin-top:auto;text-align:left}
+#threshold:hover{color:white}
+footer{align-items:baseline;gap:32px;font-size:14px;color:var(--dim);padding:24px 0 34px}
+footer a{flex-shrink:0;color:var(--blue)}
+.edge{stroke-dasharray:1;animation:draw .42s ease-out}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.edge{animation:none}}
+@media(max-width:900px){
+  .lab{grid-template-columns:1.35fr 1fr}
+  .controls{padding:21px;gap:12px}
+  .legend{gap:12px}
+  nav{gap:18px}
+}
+@media(max-width:750px){
+  header{padding:13px 0}.brand{font-size:18px;gap:6px}.actions{gap:12px}#lang{padding:4px 9px}
+  nav{margin-top:15px;justify-content:space-between;gap:5px}
+  nav button{font-size:14px;padding:10px 0}
+  nav button span:first-child{display:none}
+  .lab{grid-template-columns:1fr}
+  #graph{max-width:480px;margin:auto}
+  .controls{gap:10px;padding:17px 20px 22px}
+  .legend{padding:0 5px 13px;gap:12px;font-size:12px}
+  .legend span{gap:6px}.legend span:before{width:16px}
+  #result{font-size:26px}
+  footer{flex-direction:column;gap:12px;padding-top:16px}
+}
+@media(max-width:370px){nav button,.legend{font-size:12px}.legend{gap:7px}.actions{font-size:12px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="32" height="31" viewBox="0 0 32 31" aria-hidden="true" fill="#284cc9">
+      <path d="M5 6C16 6 16 25 27 25M5 25C16 25 16 6 27 6" stroke="#284cc9" stroke-width="2.6" fill="none"/>
+      <circle cx="5" cy="6" r="4"/><circle cx="5" cy="25" r="4"/><circle cx="27" cy="6" r="4"/><circle cx="27" cy="25" r="4"/>
+    </svg>BijectionLens
+  </div>
+  <div class="actions"><a href="https://github.com/loaff123/bijectionlens">GitHub ↗</a><button id="lang" lang="zh-CN">中文</button></div>
+</header>
+<main>
+  <h1 id="title"></h1>
+  <p id="intro" class="intro"></p>
+  <nav id="cases">
+    <button id="greedy"><span>01</span><span id="trap"></span></button>
+    <button id="duplicates"><span>02</span><span id="dupes"></span></button>
+    <button id="complex"><span>03</span><span id="plane"></span></button>
+  </nav>
+  <div class="lab">
+    <div class="diagram">
+      <svg id="graph" viewBox="0 0 530 300" role="img"></svg>
+      <div class="legend"><span id="solid"></span><span id="dashed" class="possible"></span><span id="short" class="short"></span></div>
+    </div>
+    <div class="controls">
+      <div>
+        <div class="row"><label for="tolerance" id="label"></label><output id="value" for="tolerance"></output></div>
+        <input id="tolerance" type="range" min="0" step="0.05">
+        <div class="row ticks" aria-hidden="true"><span>0</span><span id="max"></span></div>
+      </div>
+      <div class="switch" role="group" id="strategies"><button id="global"></button><button id="mode"></button></div>
+      <div aria-live="polite" aria-atomic="true">
+        <div id="count"></div>
+        <h2 id="result"></h2>
+        <p id="message"></p>
+      </div>
+      <button id="threshold"></button>
+    </div>
+  </div>
+</main>
+<footer>
+  <p id="scope"></p>
+  <a id="source"></a>
+</footer>
+<noscript>This matching demo needs JavaScript. <a href="https://github.com/loaff123/bijectionlens#compare-and-independently-check">Read the Python examples</a>.</noscript>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const examples = [
+  {id:'greedy', a:[0.75, 0], b:[0, 1.5], start:0.8, max:2, minimum:0.75},
+  {id:'duplicates', a:[0, 0, 3], b:[0, 3, 3], start:0.1, max:3.5, minimum:3},
+  {id:'complex', a:[0, 3], b:[0, [-1, 2.5]], start:3, max:5, minimum:3}
+];
+let sample, zh = location.hash === '#zh', firstFit = false;
+const t = (en, cn) => zh ? cn : en;
+function translate(){
+  document.documentElement.lang = t('en','zh-CN');
+  document.title = 'BijectionLens · ' + t('One-to-one matching','一一匹配');
+  $('lang').lang = t('zh-CN','en');
+  $('cases').setAttribute('aria-label', t('Example','示例'));
+  $('strategies').setAttribute('aria-label', t('Matching strategy','匹配策略'));
+  const labels = {
+    lang: t('中文','English'),
+    title: t('Can every value find a partner?', '每个数都能配对吗？'),
+    intro: t('Pair values within the tolerance. Each entry can be used only once, even when two values are equal.',
+             '两个数的距离不超过容差就能配对。每一项只能用一次，数值相同的项也分别计数。'),
+    trap: t('Greedy trap','贪心陷阱'), dupes:t('Duplicates','重复值'), plane:t('Complex numbers','复数'),
+    label:t('Absolute tolerance','绝对容差'), global:t('Global matching','全局匹配'), mode:t('First fit','先到先配'),
+    solid:t('Paired','已配对'), dashed:t('Also allowed','其他可行配对'), short:t('Hall shortage','霍尔缺口'),
+    scope:t('Three examples run in your browser. The Python library checks stored numerical values with exact arithmetic and can verify a matching or shortage independently.',
+            '此处用浏览器演示三个例子。Python 库可精确比较已存储的数值，并独立验证配对方案或匹配缺口。'),
+    source:sample.id === 'complex' ? t('See the input file ↗','查看输入文件 ↗') : t('See the Python examples ↗','查看 Python 示例 ↗')
+  };
+  for(const [id, text] of Object.entries(labels)) $(id).textContent = text;
+  $('source').href = 'https://github.com/loaff123/bijectionlens' + (sample.id === 'complex' ? '/blob/main/examples/bottleneck.json' : '#compare-and-independently-check');
+}
+function select(example){
+  sample = example;
+  firstFit = false;
+  for(const item of examples) $(item.id).setAttribute('aria-pressed',item===example);
+  $('tolerance').max = $('max').textContent = example.max;
+  $('tolerance').value = example.start;
+  translate();
+  render();
+}
+
+// For these fixed inputs, all squared distances are small dyadic rationals.
+// For these examples each slider value either equals an exact threshold or is
+// far enough from it that rounding the square cannot flip a comparison.
+function squared(x,y){
+  return Array.isArray(y) ? (x-y[0])**2 + y[1]**2 : (x-y)**2;
+}
+function solve(edges, greedy){
+  const owner = edges.map(()=>-1);
+  function take(i,seen){
+    for(const j of edges[i]){
+      if(seen.has(j)) continue;
+      seen.add(j);
+      if(owner[j] === -1 || (!greedy && take(owner[j],seen))){
+        owner[j] = i;
+        return true;
+      }
+    }
+    return false;
+  }
+  edges.forEach((_,i)=>take(i,new Set()));
+  return edges.map((_,i)=>owner.indexOf(i));
+}
+// The examples have at most three entries. Exhausting all subsets gives
+// a complete neighbor set with the largest Hall deficiency.
+function certificate(edges){
+  let best = {gap:0};
+  for(let mask=1; mask < (1<<edges.length); mask++){
+    const left = edges.map((_,i)=>i).filter(i=>mask & (1<<i));
+    const right = [...new Set(left.flatMap(i=>edges[i]))];
+    const gap = left.length - right.length;
+    if(gap>best.gap) best = {gap,left,right};
+  }
+  return best;
+}
+const format = x => Array.isArray(x) ? '−1 + 2.5i' : String(x);
+let lastGraph = '';
+function draw(edges, pairs, hall){
+  const {a,b} = sample;
+  const key = JSON.stringify([sample.id,zh,edges,pairs,hall]);
+  if(key===lastGraph) return;
+  lastGraph = key;
+  const y = i => a.length===2 ? 100+i*128 : 79+i*84;
+  const heads = [t('Actual','实际值'), t('Expected','预期值')];
+  const linkNotes = [];
+  let lines = '', chosen = '', nodes = '';
+  edges.forEach((neighbors,i)=>{
+    neighbors.forEach(j=>{
+      const used = pairs[i] === j;
+      const path = 'M160 '+y(i)+' C249 '+y(i)+' 281 '+y(j)+' 370 '+y(j);
+      linkNotes.push('A'+i+' → B'+j+' '+(used?t('paired','已配对'):t('allowed','可配对')));
+      if(used) chosen += '<path d="'+path+'" stroke="white" stroke-width="10"/><path class="edge" d="'+path+'" stroke="#284cc9" stroke-width="4" pathLength="1"/>';
+      else lines += '<path d="'+path+'" stroke="#8e9fc0" stroke-dasharray="6 5" stroke-width="2"/>';
+    });
+  });
+  [a,b].forEach((list,side)=>{
+    const x = side ? 370 : 28;
+    nodes += '<text x="'+x+'" y="34" fill="#535d70" font-size="19" font-weight="600">'+heads[side]+'</text>';
+    list.forEach((v,i)=>{
+      const isShort = (side ? hall.right : hall.left)?.includes(i);
+      const used = side ? pairs.includes(i) : pairs[i]>=0;
+      const color = isShort ? '#a63516' : used ? '#284cc9' : '#657089';
+      const bg = isShort ? '#fff0e9' : used ? '#eff3ff' : '#f7f7f9';
+      nodes += '<g transform="translate('+x+' '+y(i)+')">'+
+        '<rect width="132" height="57" y="-28.5" rx="9" fill="'+bg+'" stroke="'+color+'" stroke-width="1.5"/>'+
+        '<circle cx="'+(side?0:132)+'" r="5.5" fill="'+color+'"/>'+
+        '<text x="15" y="6" font-size="17" fill="'+color+'">'+(side?'B':'A')+i+'</text>'+
+        '<text x="116" y="7" font-size="'+(Array.isArray(v)?18:23)+'" font-weight="600" text-anchor="end" fill="#151f38">'+format(v)+'</text></g>';
+    });
+  });
+  $('graph').innerHTML = '<g fill="none">'+lines+chosen+'</g>'+nodes;
+  $('graph').setAttribute('aria-label', [heads[0],...a.map(format),heads[1],...b.map(format),...linkNotes].join(', '));
+}
+function render(){
+  const {a,b,minimum} = sample;
+  const tol = $('tolerance').valueAsNumber;
+  const edges = a.map(x=>b.map((y,j)=>squared(x,y)<=tol**2 ? j : -1).filter(j=>j>=0));
+  const pairs = solve(edges,firstFit);
+  const count = pairs.filter(j=>j>=0).length;
+  const hall = certificate(edges);
+  const best = a.length - hall.gap;
+  $('global').setAttribute('aria-pressed',!firstFit);
+  $('mode').setAttribute('aria-pressed',firstFit);
+  $('value').textContent = tol.toFixed(2);
+  $('count').textContent = count+' / '+a.length+t(' paired',' 对已匹配');
+  $('short').hidden = !hall.gap;
+  $('threshold').textContent = t('Set minimum tolerance for a full match','设为完整匹配所需的最小容差')+' · '+minimum.toFixed(2);
+  let title, message;
+  if(hall.gap){
+    const left = hall.left.map(i=>'A'+i).join(t(' and ',' 和 '));
+    const right = hall.right.map(i=>'B'+i).join(', ');
+    title = t('No full matching','无法全部配对');
+    message = right
+      ? t(left+' share just one possible partner, '+right+'. One will be left out however you rearrange the pairs.',
+          left+' 都只能与 '+right+' 配对。无论怎样调换，都有一项无法配对。')
+      : t(left+' has no partner within this tolerance. The smallest tolerance that allows a full matching is '+minimum+'.',
+          left+' 在当前容差内找不到匹配项。完整匹配至少需要把容差调到 '+minimum+'。');
+  }else if(count<best){
+    title = t('First fit gets stuck','先到先配遇到了死路');
+    message = t('A0 takes B0 first, leaving A1 with no available partner. Switch to global matching to see how moving A0 frees up B0.',
+                'A0 先占用了 B0，导致 A1 无法配对。切换到全局匹配，看看怎样移动 A0 给 A1 腾出位置。');
+  }else{
+    title = t('All values paired','全部配对成功');
+    if(sample.id==='greedy' && tol<1.5){
+      message = t('The second value, 0, can only take 0. Pairing 0.75 with 1.5 leaves that slot open. Try first fit to see why order matters.',
+                  '第二项 0 只能与 0 配对。把 0.75 配给 1.5 就能留下这个位置。试试先到先配，看看顺序怎样影响结果。');
+    }else if(sample.id==='complex' && tol<Math.sqrt(22.25)){
+      message = t('The distance from 0 to −1 + 2.5i is √7.25 ≈ 2.69. Matching 3 with 0 needs a tolerance of at least 3.',
+                  '从 0 到 −1 + 2.5i 的距离是 √7.25 ≈ 2.69。要让 3 与 0 配对，容差至少要达到 3。');
+    }else{
+      message = t('Every pair is allowed at this tolerance. Lower it below '+minimum+' to see which values lose their options.',
+                  '当前容差允许任意配对。把它降到 '+minimum+' 以下，看看哪些项会失去选择。');
+    }
+  }
+  $('result').textContent = title;
+  $('message').textContent = message;
+  draw(edges,pairs,hall);
+}
+for(const item of examples) $(item.id).onclick = ()=>select(item);
+$('lang').onclick = ()=>{zh=!zh; translate(); render();};
+$('tolerance').oninput = render;
+$('mode').onclick = ()=>{firstFit=true;render();};
+$('global').onclick = ()=>{firstFit=false;render();};
+$('threshold').onclick = ()=>{firstFit=false;$('tolerance').value=sample.minimum;render();};
+select(examples[0]);
+</script>
+</body>
+</html>

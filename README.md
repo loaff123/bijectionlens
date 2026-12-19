@@ -5,6 +5,12 @@ Every occurrence matters, including duplicates. BijectionLens finds a global
 one-to-one pairing under an explicit absolute modulus tolerance, or explains a
 shortage with a certificate that can be checked against the original inputs.
 
+**[Explore the matching diagram](https://loaff123.github.io/bijectionlens/)** · [中文交互演示](https://loaff123.github.io/bijectionlens/#zh)
+
+At a tolerance of `0.8`, try **First fit**, then **Global matching**. The same two lists can leave a value stranded or pair every entry, depending on which partner `0.75` takes.
+
+把容差设为 `0.8`，切换两种配对方式。观察 `0.75` 选了哪个数，以及这个选择会不会让 `0` 失去唯一的配对机会。
+
 The runtime uses only Python's standard library. Python 3.11–3.14 is the declared
 support target. The CI matrix is configured; its presence is not evidence that a
 particular commit has passed remote CI. See [evidence provenance](docs/evidence-provenance.md)
